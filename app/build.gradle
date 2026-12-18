@@ -1,0 +1,51 @@
+// Fire Shield – von FGSeRaser (https://github.com/FGSeRaser)
+plugins {
+    id 'com.android.application'
+}
+
+def env = System.getenv()
+def hasKeystore = env.SIGNING_KEYSTORE != null && new File(env.SIGNING_KEYSTORE).exists()
+
+android {
+    namespace 'de.fgseraser.fireshield'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.fgseraser.fireshield'
+        minSdk 22          // Fire OS 5 und neuer
+        targetSdk 33
+        versionCode((env.VERSION_CODE ?: '1') as int)
+        versionName env.VERSION_NAME ?: '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (hasKeystore) {
+                storeFile file(env.SIGNING_KEYSTORE)
+                storePassword env.SIGNING_STORE_PASSWORD
+                keyAlias env.SIGNING_KEY_ALIAS
+                keyPassword env.SIGNING_KEY_PASSWORD
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Ohne eigenen Schlüssel wird mit dem Debug-Schlüssel signiert (installierbar, aber Updates brauchen dann Neuinstallation)
+            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
